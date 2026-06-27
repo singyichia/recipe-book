@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recipe Book</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root{
+    --bg:#faf7f2; --ink:#2c2622; --muted:#7a6f66; --line:#e7ddd0;
+    --accent:#c2683a; --accent-soft:#f3e4d8; --gold:#caa24a; --gold-soft:#fbf1d8;
+    --green:#5b8a5a; --green-soft:#e6efe4; --red:#b4514a;
+    --card:#fff; --shadow:0 2px 10px rgba(70,50,30,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .bar{position:sticky;top:0;z-index:20;background:rgba(250,247,242,.95);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:14px 18px}
+  .bar-row{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .brand{font-size:1.25rem;font-weight:800;letter-spacing:-.02em;margin-right:auto}
+  .brand span{color:var(--accent)}
+  input[type=search],select,input[type=text],input[type=date]{font:inherit;padding:8px 12px;border:1px solid var(--line);
+    border-radius:10px;background:#fff;color:var(--ink)}
+  input[type=search]{min-width:160px}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);
+    padding:8px 13px;border-radius:10px;transition:.15s}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.primary:hover{background:#a9572e;color:#fff}
+  button.ghost{background:transparent;border-color:transparent;color:var(--muted);padding:6px 8px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-size:.8rem;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  main{max-width:1000px;margin:0 auto;padding:22px 18px 80px}
+  .sech{font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);margin:26px 0 12px;display:flex;align-items:center;gap:8px}
+  .sech::after{content:"";flex:1;height:1px;background:var(--line)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .r{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+    overflow:hidden;display:flex;flex-direction:column}
+  .r.locked{border-color:#cfe0cd}
+  .r-top{padding:14px 16px 10px}
+  .r.locked .r-top{background:linear-gradient(135deg,#5b8a5a,#7aa86f);color:#fff}
+  .r-title{font-size:1.1rem;font-weight:700;margin:0;display:flex;align-items:center;gap:8px}
+  .r-meta{font-size:.8rem;color:var(--muted);margin-top:3px}
+  .r.locked .r-meta{color:rgba(255,255,255,.9)}
+  .badge{font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px}
+  .b-testing{background:var(--gold-soft);color:#9a7a23}
+  .b-locked{background:rgba(255,255,255,.25);color:#fff}
+  .cat{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+    color:var(--accent);background:var(--accent-soft);padding:3px 8px;border-radius:6px}
+  .r.locked .cat{background:rgba(255,255,255,.25);color:#fff}
+  .cat.cat-chiffon{color:#b14a6a;background:#f7e1e7}
+  .cat.cat-bagel{color:#8a5a2b;background:#efe0cf}
+  .cat.cat-babka{color:#6a4a9a;background:#e9e1f3}
+  .cat.cat-cookie{color:#9a7a23;background:#f6ead0}
+  .cat.cat-bread{color:#5b8a5a;background:#e6efe4}
+  .cond{font-size:.8rem;color:var(--muted);margin-top:2px}
+  .r-body{padding:0 16px 14px;flex:1}
+  .acc{border-top:1px solid var(--line)}
+  .acc summary{list-style:none;cursor:pointer;padding:11px 16px;font-size:.85rem;font-weight:600;
+    color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+  .acc summary::-webkit-details-marker{display:none}
+  .acc[open] summary{color:var(--ink)}
+  .acc .in{padding:0 16px 14px}
+  h4.f{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:14px 0 6px}
+  ul.tips,ul.ing,ol.meth{margin:0;padding-left:18px;font-size:.88rem}
+  ul.tips li,ul.ing li,ol.meth li{margin-bottom:3px}
+  ul.tips{list-style:none;padding-left:0}
+  ul.tips li{padding-left:20px;position:relative}
+  ul.tips li::before{content:"💡";position:absolute;left:0;font-size:.85em}
+  .src{font-size:.85rem}
+  .src a{color:var(--accent);text-decoration:none;word-break:break-all}
+  .att{border-top:1px solid var(--line);padding:10px 0;font-size:.85rem}
+  .att:first-of-type{border-top:none}
+  .att-h{display:flex;gap:8px;align-items:center;margin-bottom:3px}
+  .att-n{font-weight:700}
+  .att-date{color:var(--muted);font-size:.8rem}
+  .tag-ok{color:var(--green);font-weight:700;font-size:.75rem}
+  .tag-no{color:var(--red);font-weight:700;font-size:.75rem}
+  .att .ch{color:#4a4039}
+  .att .out{color:var(--muted);font-size:.83rem;margin-top:2px}
+  .notes{font-size:.85rem;color:#4a4039;background:#f9f3ec;border-radius:8px;padding:9px 12px;margin-top:8px}
+  .r-actions{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--line);background:#fcf9f5}
+  .count{font-weight:800}
+  .empty{text-align:center;color:var(--muted);padding:50px 20px}
+  .empty h2{color:var(--ink)}
+  /* auth overlay */
+  .auth{position:fixed;inset:0;background:var(--bg);z-index:80;display:flex;align-items:center;justify-content:center;padding:24px}
+  .auth .card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
+    max-width:380px;width:100%;padding:30px 26px;text-align:center}
+  .auth h1{margin:.2em 0;font-size:1.5rem}
+  .auth p{color:var(--muted);font-size:.9rem}
+  .auth button{margin-top:14px;font-size:1rem;padding:11px 20px}
+  .auth .err{color:var(--red);font-size:.82rem;margin-top:10px;min-height:1em}
+  /* modal */
+  .ov{position:fixed;inset:0;background:rgba(40,30,20,.45);display:none;z-index:50;
+    align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+  .ov.on{display:flex}
+  .modal{background:#fff;border-radius:16px;max-width:480px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  .modal h3{margin:0;padding:18px 20px;border-bottom:1px solid var(--line)}
+  .modal .mb{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+  .modal label{font-size:.78rem;font-weight:700;color:var(--muted);display:block;margin-bottom:4px}
+  .modal input,.modal textarea{width:100%;font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:9px;resize:vertical}
+  .modal .row{display:flex;gap:10px}
+  .modal .mf{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+  .chkrow{display:flex;align-items:center;gap:8px}
+  .chkrow input{width:auto}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;
+    padding:11px 18px;border-radius:10px;font-size:.9rem;opacity:0;transition:.25s;z-index:90;pointer-events:none}
+  .toast.on{opacity:1}
+  @media (max-width:560px){ .modal .row{flex-direction:column} }
+</style>
+</head>
+<body>
+
+<!-- seed data: only used to create the file in your Drive the very first time -->
+<script id="seed" type="application/json">
+[
+  {
+    "id": "sourdough-bagels",
+    "title": "Sourdough Bagels",
+    "category": "bagel",
+    "status": "testing",
+    "source": {
+      "site": "Bagel Handbook (internal)",
+      "author": "",
+      "url": ""
+    },
+    "yield": "4 bagels (~265 g flour)",
+    "ingredients": [
+      "American bread flour, 13% protein — 250 g",
+      "Water @ 25°C — 140 g (~58% hydration)",
+      "100%-hydration starter, at peak — 30 g (~11% — too low)",
+      "Salt — 5 g",
+      "Honey — 5 g",
+      "Powdered milk — 10 g",
+      "Boil: water + baking soda"
+    ],
+    "method": [
+      "Autolyse 45 min (flour + water + milk powder)",
+      "Laminate in starter, honey, salt",
+      "Hand-knead ~15 min, holding dough temp ~24–28°C",
+      "~20 min counter rest → freezer 10 min → fridge overnight cold retard",
+      "Shape cold into 4 → proof 25 min @ 28°C",
+      "Boil 30 s/side → bake 220°C 25 min → rest 1 h"
+    ],
+    "authorTips": [
+      "Warm-climate sourdough wants ~30% levain (~150 g per 500 g flour) per the handbook",
+      "Float test: if they float they're ready — sinking = UNDER-proofed (not over)",
+      "Poke test is unreliable on cold dough (stiff gluten holds the dent regardless)"
+    ],
+    "attempts": [
+      {
+        "n": 1,
+        "date": "2026-06-14",
+        "changes": "Baseline: 11% levain, ~58% hydration, almost no room-temp bulk, overnight retard, boiled 30 s/side, baked 220°C / 25 min.",
+        "outcome": "Rock hard, flat, dense crumb, no oven spring — diagnosed UNDER-fermented (too little levain + fermentation suppressed by cold).",
+        "success": false
+      }
+    ],
+    "notes": "Fix plan: triple levain to ~30%; real room-temp bulk ~1 h+ until visibly puffy before retard; stop suppressing fermentation with cold; proof to actual rise (float + slow poke recovery on warmed dough).",
+    "created": "2026-06-14",
+    "updated": "2026-06-27"
+  },
+  {
+    "id": "instant-yeast-bun-bagels",
+    "title": "Instant-Yeast Bun-Style Bagels",
+    "category": "bagel",
+    "status": "testing",
+    "source": {
+      "site": "Planned experiment (internal)",
+      "author": "",
+      "url": ""
+    },
+    "yield": "~6 rolls (500 g flour)",
+    "ingredients": [
+      "Bread flour 13% — 500 g (100%)",
+      "Water, cool ~18°C — 325 g (65%)",
+      "Instant yeast — 5 g (1%)",
+      "Salt — 10 g (2%)",
+      "Non-diastatic malt powder — 7.5 g (1.5%)",
+      "Sugar or honey — 10 g (2%)",
+      "Neutral oil or soft butter — 20 g (4%)",
+      "Milk powder (optional) — 10 g (2%)",
+      "Boil: ~2 L water + 1 tbsp baking soda + 1 tbsp malt/sugar"
+    ],
+    "method": [
+      "Autolyse in the fridge 45–60 min: flour + cold water (+milk powder); hold back yeast/salt/sugar/fat",
+      "Add yeast + sugar/malt, then salt, then work fat in gradually",
+      "Knead to windowpane — judge by the stretch, not the clock",
+      "Bulk 45–75 min until ~50–75% risen",
+      "Divide into 6 (~145 g), preshape, rest 10 min, shape rings",
+      "Proof 30–45 min until puffy and they FLOAT",
+      "Boil 15–20 s/side; optional toppings",
+      "Bake 230°C 15–18 min, no steam, until deep golden; cool uncovered"
+    ],
+    "authorTips": [
+      "Target: thin crispy crust + soft pillowy bun-like crumb",
+      "Instant yeast removes sourdough timing as a variable, to isolate whether kneading is the issue",
+      "Higher hydration (65%) + 4% fat + shorter boil = softer, more bread-like crumb"
+    ],
+    "attempts": [],
+    "notes": "Planned next bake. Hold this recipe and change one variable per iteration afterwards.",
+    "created": "2026-06-27",
+    "updated": "2026-06-27"
+  },
+  {
+    "id": "banana-chocolate-marble-chiffon",
+    "title": "Banana Chocolate Marble Chiffon Cake",
+    "category": "chiffon",
+    "status": "testing",
+    "source": {
+      "site": "What To Cook Today",
+      "author": "Marvellina",
+      "url": "https://whattocooktoday.com/banana-chocolate-marble-chiffon-cake.html"
+    },
+    "yield": "5-inch tube pan (~3 slices)",
+    "ingredients": [
+      "— Cake batter (5-inch) —",
+      "Mashed very-ripe bananas (weighed without peel) — 37 g",
+      "Coconut sugar (or light brown) — 10 g",
+      "Egg yolks, room temp — 24 g (~1¼ large)",
+      "Neutral cooking oil — 12 ml",
+      "Vanilla extract — small pinch",
+      "Cake flour — 29 g",
+      "Salt — tiny pinch",
+      "Baking powder — pinch (scant ⅛ tsp)",
+      "Cocoa powder (for the marble) — ~¾ tsp",
+      "— Meringue —",
+      "Egg whites, room temp — 37 g (~1¼ large)",
+      "Granulated sugar — 17 g",
+      "Lemon juice or vinegar — ¼ tsp"
+    ],
+    "method": [
+      "Preheat oven 165°C/330°F (bottom heat; convection −15°C). Mash bananas with coconut sugar.",
+      "Whisk in egg yolks, oil, and vanilla to combine.",
+      "Sift in cake flour, baking powder, and salt; whisk smooth (banana lumps are fine).",
+      "Meringue: whisk whites 1 min to foamy, add vinegar, whisk 1 min; on high add sugar in 3 batches to glossy STIFF peaks (tip bends slightly, won't drip upside-down). Don't overwhip.",
+      "Fold meringue into the batter in 3 additions — cut through and fold over, gently.",
+      "Divide batter in 2; sift 1 Tbsp cocoa into one half and fold gently.",
+      "Into an UNGREASED tube pan, pour 1/3 white batter, then alternate with cocoa batter; bang pan 3–4× to pop air bubbles.",
+      "Bake middle rack 50 min at 165°C, then lower to 150°C/300°F for ~10 min until a tester comes out clean. (Time kept from the original recipe — small 5-inch pan, so check earlier with a tester.)",
+      "Drop the pan from ~6 in onto the counter (minimizes shrinkage); immediately invert and cool ~1 h.",
+      "Unmould fully cool: offset spatula around edge + tube, push base up, loosen bottom, invert onto a platter. Best the next day."
+    ],
+    "authorTips": [
+      "Use very ripe, mushy bananas; weigh them WITHOUT the peel.",
+      "Eggs at room temperature; bowl + whisk spotlessly clean — any grease wrecks the meringue.",
+      "SIFT the dry ingredients to aerate and break up lumps.",
+      "Tube pan with removable base, NO non-stick coating, and DO NOT grease — the cake must cling to the pan to rise tall.",
+      "Vinegar/lemon stabilizes the meringue; baking powder is just 'insurance' if your meringue is good.",
+      "Drop + invert the pan after baking to minimize shrinkage/collapse.",
+      "Tastes best the next day after the flavour develops."
+    ],
+    "attempts": [],
+    "notes": "Scaled to your 5-inch tube ≈ ×0.24 of the 8-inch original (pan volume, (5/8)³). ~1¼ eggs — weigh for accuracy. Bake time kept as the original for now. 8-inch original: 150 g banana · 40 g coconut sugar · 100 g yolks (5) · 50 ml oil · ½ tsp vanilla · 120 g cake flour · ¼ tsp salt · ½ tsp BP · 1 Tbsp cocoa · 150 g whites (5) · 70 g sugar · 1 tsp lemon. First bake TBD.",
+    "created": "2026-06-27",
+    "updated": "2026-06-27"
+  }
+]
+</script>
+
+<div class="auth" id="auth">
+  <div class="card">
+    <div style="font-size:2.4rem">🥯</div>
+    <h1>Recipe Book</h1>
+    <p>Your recipes are stored in <b>your own Google Drive</b>. Sign in to load them.</p>
+    <button class="primary" id="signinBtn" onclick="signIn()">Sign in with Google</button>
+    <div class="err" id="authErr"></div>
+  </div>
+</div>
+
+<div class="bar">
+  <div class="bar-row">
+    <div class="brand">Recipe <span>Book</span> 🥯</div>
+    <input type="search" id="q" placeholder="Search…" oninput="render()">
+    <select id="cat" onchange="render()"><option value="">All categories</option></select>
+    <div class="chips" id="statusChips">
+      <span class="chip on" data-s="" onclick="setStatus(this)">All</span>
+      <span class="chip" data-s="testing" onclick="setStatus(this)">🧪 Testing</span>
+      <span class="chip" data-s="locked" onclick="setStatus(this)">✅ Locked</span>
+    </div>
+    <button class="ghost" onclick="signOut()" title="Sign out">Sign out</button>
+  </div>
+</div>
+
+<main id="app"></main>
+
+<div class="ov" id="ov">
+  <div class="modal">
+    <h3 id="ovTitle">Log a bake</h3>
+    <div class="mb">
+      <div><label>Date</label><input type="date" id="aDate"></div>
+      <div class="row">
+        <div style="flex:1"><label>Temperature (optional)</label><input type="text" id="aTemp" placeholder="e.g. 28°C"></div>
+        <div style="flex:1"><label>Humidity (optional)</label><input type="text" id="aHum" placeholder="e.g. 75%"></div>
+      </div>
+      <div><label>What did you change this time?</label>
+        <textarea id="aCh" rows="2" placeholder="e.g. tripled levain to 30%, 1 h room-temp bulk"></textarea></div>
+      <div><label>How did it turn out?</label>
+        <textarea id="aOut" rows="2" placeholder="e.g. good oven spring, chewy crumb"></textarea></div>
+      <div class="chkrow"><input type="checkbox" id="aOk"><label for="aOk" style="margin:0">Counts as a success ✅</label></div>
+    </div>
+    <div class="mf">
+      <button onclick="closeModal()">Cancel</button>
+      <button class="primary" onclick="saveAttempt()">Add bake</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== CONFIG =====
+const CLIENT_ID = "494030113322-k36oc927rn2qb93j4o7v8vemtjsk2evb.apps.googleusercontent.com";
+const SCOPE = "https://www.googleapis.com/auth/drive.file";
+const FOLDER_NAME = "Recipe Book";
+const DATA_NAME = "recipes.json";
+
+const $ = s => document.querySelector(s);
+let state = { recipes: [], status: "" };
+let editId = null;
+let SEED = []; try { SEED = JSON.parse($("#seed").textContent); } catch(e){}
+
+// ===== auth =====
+let tokenClient = null, accessToken = null;
+function showAuth(msg){ $("#auth").style.display="flex"; if(msg) $("#authErr").textContent=msg; }
+function hideAuth(){ $("#auth").style.display="none"; }
+
+function initAuth(){
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID, scope: SCOPE,
+    callback: async (resp)=>{ if(resp && resp.access_token){ accessToken=resp.access_token; await onSignedIn(); } },
+    error_callback: (err)=>{ showAuth(err && err.type==="popup_closed" ? "Sign-in cancelled." : ""); }
+  });
+}
+function signIn(){ $("#authErr").textContent=""; if(!tokenClient) initAuth(); tokenClient.requestAccessToken(); }
+function signOut(){ accessToken=null; try{ google.accounts.oauth2.revoke; }catch(e){} showAuth("Signed out."); }
+
+async function onSignedIn(){
+  hideAuth();
+  try{ await ensureFile(); }catch(e){ showAuth("Couldn't open your Drive: "+e.message); return; }
+  initEnv(); render();
+}
+
+// ===== drive =====
+async function driveFetch(url, opts={}){
+  const headers = Object.assign({Authorization:"Bearer "+accessToken}, opts.headers||{});
+  const r = await fetch(url, Object.assign({}, opts, {headers}));
+  if(r.status===401){ accessToken=null; showAuth("Session expired — please sign in again."); throw new Error("session expired"); }
+  if(!r.ok){ throw new Error("Drive "+r.status); }
+  return r;
+}
+const LIST = q => `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)&spaces=drive`;
+let folderId=null, dataFileId=null;
+
+async function ensureFile(){
+  let j = await (await driveFetch(LIST(`mimeType='application/vnd.google-apps.folder' and name='${FOLDER_NAME}' and trashed=false`))).json();
+  folderId = (j.files && j.files[0]) ? j.files[0].id :
+    (await (await driveFetch("https://www.googleapis.com/drive/v3/files",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:FOLDER_NAME,mimeType:"application/vnd.google-apps.folder"})})).json()).id;
+
+  j = await (await driveFetch(LIST(`name='${DATA_NAME}' and '${folderId}' in parents and trashed=false`))).json();
+  if(j.files && j.files[0]){
+    dataFileId = j.files[0].id;
+    state.recipes = await (await driveFetch(`https://www.googleapis.com/drive/v3/files/${dataFileId}?alt=media`)).json();
+  } else {
+    dataFileId = (await (await driveFetch("https://www.googleapis.com/drive/v3/files",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:DATA_NAME,parents:[folderId]})})).json()).id;
+    state.recipes = JSON.parse(JSON.stringify(SEED));
+    await saveData();
+  }
+}
+async function saveData(){
+  await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${dataFileId}?uploadType=media`,
+    {method:"PATCH", headers:{"Content-Type":"application/json"}, body: JSON.stringify(state.recipes,null,2)});
+}
+async function persist(){ try{ await saveData(); toast("Saved ✓"); }catch(e){ toast("Save error: "+e.message); } }
+
+// ===== render =====
+function initEnv(){
+  const sel = $("#cat"); sel.length=1;
+  [...new Set(state.recipes.map(r=>r.category).filter(Boolean))].sort()
+    .forEach(c=>{ const o=document.createElement("option"); o.value=c; o.textContent=c[0].toUpperCase()+c.slice(1); sel.appendChild(o); });
+}
+function setStatus(el){ document.querySelectorAll("#statusChips .chip").forEach(c=>c.classList.remove("on")); el.classList.add("on"); state.status=el.dataset.s; render(); }
+function esc(s){ return (s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+function catClass(c){ return "cat-"+(c||"").toLowerCase().replace(/[^a-z0-9]+/g,"-"); }
+function matches(r){
+  if(state.status && r.status!==state.status) return false;
+  const cat=$("#cat").value; if(cat && r.category!==cat) return false;
+  const q=$("#q").value.trim().toLowerCase(); if(!q) return true;
+  return [r.title,r.category,r.notes,...(r.ingredients||[]),...(r.authorTips||[]),...(r.method||[])].join(" ").toLowerCase().includes(q);
+}
+function attemptsHTML(r){
+  if(!r.attempts || !r.attempts.length) return `<p style="color:var(--muted);font-size:.85rem">No bakes logged yet.</p>`;
+  return r.attempts.map(a=>`
+    <div class="att">
+      <div class="att-h"><span class="att-n">Bake #${a.n}</span>
+        <span class="att-date">${esc(a.date)}</span>
+        <span class="${a.success?'tag-ok':'tag-no'}">${a.success?'✅ success':'✗ not yet'}</span></div>
+      ${(a.temp||a.humidity)?`<div class="cond">${a.temp?`🌡 ${esc(a.temp)}`:''}${a.temp&&a.humidity?' · ':''}${a.humidity?`💧 ${esc(a.humidity)}`:''}</div>`:''}
+      ${a.changes?`<div class="ch"><b>Changed:</b> ${esc(a.changes)}</div>`:''}
+      ${a.outcome?`<div class="out">${esc(a.outcome)}</div>`:''}
+    </div>`).join("");
+}
+function recipeCard(r){
+  const n=r.attempts?r.attempts.length:0, ok=r.attempts?r.attempts.filter(a=>a.success).length:0;
+  const src = r.source && (r.source.url||r.source.site) ?
+    `<div class="src">Source: ${r.source.url?`<a href="${esc(r.source.url)}" target="_blank" rel="noopener">${esc(r.source.site||r.source.url)}</a>`:esc(r.source.site)}${r.source.author?` · ${esc(r.source.author)}`:''}</div>`:'';
+  return `
+  <div class="r ${r.status}">
+    <div class="r-top">
+      <p class="r-title">${esc(r.title)}<span class="badge ${r.status==='locked'?'b-locked':'b-testing'}">${r.status==='locked'?'Locked':'Testing'}</span></p>
+      <div class="r-meta"><span class="cat ${catClass(r.category)}">${esc(r.category||'')}</span>
+        &nbsp; ${esc(r.yield||'')} &nbsp;·&nbsp; <span class="count">${n}</span> bake${n!==1?'s':''}${n?` (${ok} ok)`:''}</div>
+    </div>
+    <div class="r-body">${src}
+      ${r.authorTips&&r.authorTips.length?`<h4 class="f">Author's key tips</h4><ul class="tips">${r.authorTips.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:''}
+    </div>
+    <details class="acc"><summary>Ingredients &amp; method <span>▾</span></summary><div class="in">
+      <h4 class="f">Ingredients</h4><ul class="ing">${(r.ingredients||[]).map(i=>`<li>${esc(i)}</li>`).join("")}</ul>
+      <h4 class="f">Method</h4><ol class="meth">${(r.method||[]).map(m=>`<li>${esc(m)}</li>`).join("")}</ol>
+    </div></details>
+    <details class="acc" ${r.status==='testing'?'open':''}><summary>Bake log (${n}) <span>▾</span></summary><div class="in">
+      ${attemptsHTML(r)}
+      ${r.notes?`<div class="notes"><b>Notes:</b> ${esc(r.notes)}</div>`:''}
+    </div></details>
+    <div class="r-actions">
+      <button onclick="openModal('${r.id}')">＋ Log a bake</button>
+      ${r.status==='testing'?`<button onclick="promote('${r.id}')">✅ Promote to card</button>`:`<button onclick="unpromote('${r.id}')">↩ Back to testing</button>`}
+    </div>
+  </div>`;
+}
+function updateHintNone(){}
+function render(){
+  const list=state.recipes.filter(matches), app=$("#app");
+  if(!list.length){ app.innerHTML=`<div class="empty"><h2>No recipes match</h2><p>Adjust the filters, or ask Claude to add a recipe.</p></div>`; return; }
+  const testing=list.filter(r=>r.status==='testing'), locked=list.filter(r=>r.status==='locked');
+  let h="";
+  if(testing.length) h+=`<div class="sech">🧪 In testing</div><div class="grid">${testing.map(recipeCard).join("")}</div>`;
+  if(locked.length)  h+=`<div class="sech">✅ Locked &mdash; the cookbook</div><div class="grid">${locked.map(recipeCard).join("")}</div>`;
+  app.innerHTML=h;
+}
+
+// ===== attempts =====
+function today(){ return new Date().toISOString().slice(0,10); }
+function openModal(id){ editId=id; $("#aDate").value=today();
+  $("#aTemp").value=""; $("#aHum").value=""; $("#aCh").value=""; $("#aOut").value=""; $("#aOk").checked=false;
+  $("#ovTitle").textContent=`Log a bake — ${state.recipes.find(x=>x.id===id).title}`; $("#ov").classList.add("on"); }
+function closeModal(){ $("#ov").classList.remove("on"); editId=null; }
+async function saveAttempt(){
+  const r=state.recipes.find(x=>x.id===editId); if(!r) return;
+  r.attempts=r.attempts||[];
+  r.attempts.push({ n:r.attempts.length+1, date:$("#aDate").value,
+    temp:$("#aTemp").value.trim(), humidity:$("#aHum").value.trim(),
+    changes:$("#aCh").value.trim(), outcome:$("#aOut").value.trim(), success:$("#aOk").checked });
+  r.updated=today(); closeModal(); render(); await persist();
+}
+function promote(id){ const r=state.recipes.find(x=>x.id===id); if(r){ r.status="locked"; r.updated=today(); render(); persist(); } }
+function unpromote(id){ const r=state.recipes.find(x=>x.id===id); if(r){ r.status="testing"; render(); persist(); } }
+
+let toastT;
+function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),2600); }
+
+// ===== boot =====
+(function boot(){
+  const iv=setInterval(()=>{
+    if(typeof google!=="undefined" && google.accounts && google.accounts.oauth2){
+      clearInterval(iv); initAuth();
+      tokenClient.requestAccessToken({prompt:""}); // silent attempt; falls back to button via error_callback
+    }
+  },120);
+})();
+</script>
+</body>
+</html>
